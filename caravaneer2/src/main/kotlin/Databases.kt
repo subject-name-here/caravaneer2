@@ -14,7 +14,6 @@ fun Application.configureDatabases() {
     val messageService = MessageService(dbConnection)
     
     routing {
-    
         // Create city
         post("/messageme/add") {
             val msg = call.receive<PlayerMessage>()
