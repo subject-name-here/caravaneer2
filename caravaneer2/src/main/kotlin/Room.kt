@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalAtomicApi::class)
-
 package com.unicorns.invisible
 
 import io.ktor.server.application.Application
@@ -10,10 +8,9 @@ import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
+import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.delay
 import java.util.Collections
-import kotlin.concurrent.atomics.AtomicReference
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.random.Random
 
 
@@ -22,7 +19,7 @@ data class Room(
     val creator: DefaultWebSocketServerSession,
     var joiner: DefaultWebSocketServerSession? = null
 ) {
-    val creatorNotification = AtomicReference<Boolean?>(null)
+    val creatorNotification = atomic<Boolean?>(null)
 }
 val rooms = mutableListOf<Room>()
 val queue = Collections.synchronizedList(mutableListOf<DefaultWebSocketServerSession>())
@@ -58,13 +55,13 @@ fun Application.configureRoomService() {
                 rooms.add(room)
 
                 repeat(38) {
-                    if (room.creatorNotification.load() != null) {
+                    if (room.creatorNotification.value != null) {
                         return@repeat
                     }
                     delay(1000L)
                 }
 
-                if (room.creatorNotification.load() != true) {
+                if (room.creatorNotification.value != true) {
                     rooms.remove(room)
                     close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "but nobody came."))
                     return@webSocket
@@ -85,7 +82,7 @@ fun Application.configureRoomService() {
             if (room != null) {
                 if (room.joiner == null) {
                     room.joiner = this
-                    room.creatorNotification.store(true)
+                    room.creatorNotification.getAndSet(true)
 
                     playGame(room, room.creator)
                 } else {
