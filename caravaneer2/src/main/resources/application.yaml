@@ -6,6 +6,6 @@ ktor:
         port: 8080
     development: true
 postgres:
-  url: "jdbc:postgresql://localhost/default"
-  user: subject
-  password: 87654321
+    url: "jdbc:postgresql://localhost/default"
+    user: subject
+    password: 87654321
