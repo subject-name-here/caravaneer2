@@ -73,7 +73,7 @@ fun Application.configureRoomService() {
             }
         }
 
-        webSocket("/game/room/join") {
+        webSocket("/game/room/join/{roomId}") {
             val roomId = call.parameters["roomId"]?.toIntOrNull() ?: return@webSocket close(
                 CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad room id.")
             )
