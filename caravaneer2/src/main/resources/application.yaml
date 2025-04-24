@@ -4,6 +4,7 @@ ktor:
             - com.unicorns.invisible.ApplicationKt.module
     deployment:
         port: 8080
+    development: true
 postgres:
   url: "jdbc:postgresql://localhost/default"
   user: subject
