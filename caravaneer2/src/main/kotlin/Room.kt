@@ -27,6 +27,11 @@ val queue = Collections.synchronizedList(mutableListOf<DefaultWebSocketServerSes
 
 suspend fun DefaultWebSocketServerSession.playGame(room: Room, otherPlayer: DefaultWebSocketServerSession) {
     outgoing.send(Frame.Text("LET THE GAME BEGIN"))
+    if (this == room.creator) {
+        outgoing.send(Frame.Text("BEGIN THE END."))
+    } else {
+        outgoing.send(Frame.Text("WAIT."))
+    }
     for (frame in incoming) {
         if (frame is Frame.Text) {
             val text = frame.readText()
@@ -91,7 +96,7 @@ fun Application.configureRoomService() {
 
                 rooms.find { it.joiner == outgoing || it.creator == outgoing }
             } else {
-                val otherPlayer = queue.first()
+                val otherPlayer = queue.removeFirst()
                 val roomId = rooms.maxOfOrNull { it.roomId }?.plus(1) ?: 10
                 if (Random.nextBoolean()) {
                     Room(roomId, otherPlayer, this)
