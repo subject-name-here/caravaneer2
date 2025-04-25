@@ -26,6 +26,7 @@ val queue = Collections.synchronizedList(mutableListOf<DefaultWebSocketServerSes
 
 
 suspend fun DefaultWebSocketServerSession.playGame(room: Room, otherPlayer: DefaultWebSocketServerSession) {
+    outgoing.send(Frame.Text("LET THE GAME BEGIN"))
     for (frame in incoming) {
         if (frame is Frame.Text) {
             val text = frame.readText()
@@ -42,37 +43,6 @@ suspend fun DefaultWebSocketServerSession.playGame(room: Room, otherPlayer: Defa
 
 fun Application.configureRoomService() {
     routing {
-        // Create city
-        webSocket("/game/room/create/{roomId}") {
-            val roomId = call.parameters["roomId"]?.toIntOrNull()
-            if (roomId == null) {
-                close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad room id."))
-                return@webSocket
-            }
-
-            if (roomId !in rooms.map { it.roomId }) {
-                val room = Room(roomId, this)
-                rooms.add(room)
-
-                repeat(38) {
-                    if (room.creatorNotification.value != null) {
-                        return@repeat
-                    }
-                    delay(1000L)
-                }
-
-                if (room.creatorNotification.value != true) {
-                    rooms.remove(room)
-                    close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "but nobody came."))
-                    return@webSocket
-                }
-
-                playGame(room, room.joiner!!)
-            } else {
-                close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "id already exists."))
-            }
-        }
-
         webSocket("/game/room/join/{roomId}") {
             val roomId = call.parameters["roomId"]?.toIntOrNull() ?: return@webSocket close(
                 CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad room id.")
@@ -89,7 +59,23 @@ fun Application.configureRoomService() {
                     close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "room is busy already."))
                 }
             } else {
-                close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "id doesn't exist."))
+                val room = Room(roomId, this)
+                rooms.add(room)
+
+                repeat(57) {
+                    if (room.creatorNotification.value != null) {
+                        return@repeat
+                    }
+                    delay(1000L)
+                }
+
+                if (room.creatorNotification.value != true) {
+                    rooms.remove(room)
+                    close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "but nobody came."))
+                    return@webSocket
+                }
+
+                playGame(room, room.joiner!!)
             }
         }
 
