@@ -16,22 +16,31 @@ import kotlin.random.Random
 
 data class Room(
     val roomId: Int,
+    val isWild: Boolean,
+    val isCustomDeck: Boolean,
     val creator: DefaultWebSocketServerSession,
     var joiner: DefaultWebSocketServerSession? = null
 ) {
     val creatorNotification = atomic<Boolean?>(null)
 }
-val rooms = mutableListOf<Room>()
-val queue = Collections.synchronizedList(mutableListOf<DefaultWebSocketServerSession>())
+val rooms = Collections.synchronizedList(mutableListOf<Room>())
+
+data class QueueMember(
+    val session: DefaultWebSocketServerSession,
+    val isWild: Boolean,
+    val isCustomDeck: Boolean,
+)
+val queue = Collections.synchronizedList(mutableListOf<QueueMember>())
 
 
 suspend fun DefaultWebSocketServerSession.playGame(room: Room, otherPlayer: DefaultWebSocketServerSession) {
     outgoing.send(Frame.Text("LET THE GAME BEGIN"))
     if (this == room.creator) {
-        outgoing.send(Frame.Text("BEGIN THE END."))
+        outgoing.send(Frame.Text("BEGIN THE END. "))
     } else {
         outgoing.send(Frame.Text("WAIT."))
     }
+
     for (frame in incoming) {
         if (frame is Frame.Text) {
             val text = frame.readText()
@@ -48,9 +57,15 @@ suspend fun DefaultWebSocketServerSession.playGame(room: Room, otherPlayer: Defa
 
 fun Application.configureRoomService() {
     routing {
-        webSocket("/game/room/join/{roomId}") {
+        webSocket("/game/room/join/{roomId}/{ww}/{cd}") {
             val roomId = call.parameters["roomId"]?.toIntOrNull() ?: return@webSocket close(
                 CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad room id.")
+            )
+            val ww = call.parameters["ww"]?.toBooleanStrictOrNull() ?: return@webSocket close(
+                CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad parameter.")
+            )
+            val cd = call.parameters["cd"]?.toBooleanStrictOrNull() ?: return@webSocket close(
+                CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad parameter.")
             )
 
             val room = rooms.find { it.roomId == roomId }
@@ -64,7 +79,7 @@ fun Application.configureRoomService() {
                     close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "room is busy already."))
                 }
             } else {
-                val room = Room(roomId, this)
+                val room = Room(roomId, ww, cd, this)
                 rooms.add(room)
 
                 repeat(57) {
@@ -84,37 +99,37 @@ fun Application.configureRoomService() {
             }
         }
 
-        webSocket("/game/room/queue") {
-            val room = if (queue.isEmpty()) {
-                queue.add(this)
-                try {
-                    incoming.receive()
-                } catch (_: Exception) {
-                    close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "but nobody came."))
-                    return@webSocket
-                }
-
-                rooms.find { it.joiner == outgoing || it.creator == outgoing }
-            } else {
-                val otherPlayer = queue.removeFirst()
-                val roomId = rooms.maxOfOrNull { it.roomId }?.plus(1) ?: 10
-                if (Random.nextBoolean()) {
-                    Room(roomId, otherPlayer, this)
-                } else {
-                    Room(roomId, this, otherPlayer)
-                }.also { rooms.add(it) }
-            }
-
-            if (room == null) {
-                return@webSocket close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "room glitch..."))
-            }
-
-            val otherPlayer = if (outgoing == room.creator) {
-                room.joiner!!
-            } else {
-                room.creator
-            }
-            playGame(room, otherPlayer)
-        }
+//        webSocket("/game/room/queue") {
+//            val room = if (queue.isEmpty()) {
+//                queue.add(this)
+//                try {
+//                    incoming.receive()
+//                } catch (_: Exception) {
+//                    close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "but nobody came."))
+//                    return@webSocket
+//                }
+//
+//                rooms.find { it.joiner == outgoing || it.creator == outgoing }
+//            } else {
+//                val otherPlayer = queue.removeFirst()
+//                val roomId = rooms.maxOfOrNull { it.roomId }?.plus(1) ?: 10
+//                if (Random.nextBoolean()) {
+//                    Room(roomId, otherPlayer, this)
+//                } else {
+//                    Room(roomId, this, otherPlayer)
+//                }.also { rooms.add(it) }
+//            }
+//
+//            if (room == null) {
+//                return@webSocket close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "room glitch..."))
+//            }
+//
+//            val otherPlayer = if (outgoing == room.creator) {
+//                room.joiner!!
+//            } else {
+//                room.creator
+//            }
+//            playGame(room, otherPlayer)
+//        }
     }
 }
