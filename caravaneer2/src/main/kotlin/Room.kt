@@ -36,7 +36,7 @@ val queue = Collections.synchronizedList(mutableListOf<QueueMember>())
 suspend fun DefaultWebSocketServerSession.playGame(room: Room, otherPlayer: DefaultWebSocketServerSession) {
     outgoing.send(Frame.Text("LET THE GAME BEGIN"))
     if (this == room.creator) {
-        outgoing.send(Frame.Text("BEGIN THE END. "))
+        outgoing.send(Frame.Text("BEGIN THE END."))
     } else {
         outgoing.send(Frame.Text("WAIT."))
     }
@@ -62,10 +62,10 @@ fun Application.configureRoomService() {
                 CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad room id.")
             )
             val ww = call.parameters["ww"]?.toBooleanStrictOrNull() ?: return@webSocket close(
-                CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad parameter.")
+                CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad parameter ww.")
             )
             val cd = call.parameters["cd"]?.toBooleanStrictOrNull() ?: return@webSocket close(
-                CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad parameter.")
+                CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "bad parameter cd.")
             )
 
             val room = rooms.find { it.roomId == roomId }
