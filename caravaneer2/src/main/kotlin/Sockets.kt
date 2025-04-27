@@ -16,7 +16,7 @@ fun Application.configureSockets() {
     }
     install(RateLimit) {
         global {
-            rateLimiter(limit = 1, refillPeriod = 3.seconds)
+            rateLimiter(limit = 1, refillPeriod = 1.seconds)
         }
     }
 }
