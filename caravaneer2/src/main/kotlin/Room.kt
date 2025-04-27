@@ -43,15 +43,11 @@ suspend fun DefaultWebSocketServerSession.playGame(room: Room, otherPlayer: Defa
 
     for (frame in incoming) {
         if (frame is Frame.Text) {
-            val text = frame.readText()
             otherPlayer.outgoing.send(frame)
-            if (text.contains("OVER")) {
-                rooms.remove(room)
-                close(CloseReason(CloseReason.Codes.NORMAL, "Game Over."))
-                return
-            }
         }
     }
+
+    rooms.remove(room)
 }
 
 
