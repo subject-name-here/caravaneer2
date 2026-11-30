@@ -3,7 +3,7 @@ copy . /app
 WORKDIR /app
 RUN gradle shadowJar
 
-FROM amazoncorretto:21
+FROM amazoncorretto:25
 WORKDIR /app
 
 COPY --from=builder /app/build/libs/*.jar app.jar
