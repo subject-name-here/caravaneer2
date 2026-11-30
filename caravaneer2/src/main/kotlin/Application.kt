@@ -9,4 +9,5 @@ fun main(args: Array<String>) {
 fun Application.module() {
     configureSockets()
     configureRoomService()
+    configureRoomService23()
 }

@@ -7,11 +7,9 @@ import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
-import io.ktor.websocket.readText
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.delay
 import java.util.Collections
-import kotlin.random.Random
 
 
 data class Room(
@@ -24,14 +22,6 @@ data class Room(
     val creatorNotification = atomic<Boolean?>(null)
 }
 val rooms = Collections.synchronizedList(mutableListOf<Room>())
-
-data class QueueMember(
-    val session: DefaultWebSocketServerSession,
-    val isWild: Boolean,
-    val isCustomDeck: Boolean,
-)
-val queue = Collections.synchronizedList(mutableListOf<QueueMember>())
-
 
 suspend fun DefaultWebSocketServerSession.playGame(room: Room, otherPlayer: DefaultWebSocketServerSession) {
     outgoing.send(Frame.Text("LET THE GAME BEGIN"))
@@ -94,38 +84,5 @@ fun Application.configureRoomService() {
                 playGame(room, room.joiner!!)
             }
         }
-
-//        webSocket("/game/room/queue") {
-//            val room = if (queue.isEmpty()) {
-//                queue.add(this)
-//                try {
-//                    incoming.receive()
-//                } catch (_: Exception) {
-//                    close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "but nobody came."))
-//                    return@webSocket
-//                }
-//
-//                rooms.find { it.joiner == outgoing || it.creator == outgoing }
-//            } else {
-//                val otherPlayer = queue.removeFirst()
-//                val roomId = rooms.maxOfOrNull { it.roomId }?.plus(1) ?: 10
-//                if (Random.nextBoolean()) {
-//                    Room(roomId, otherPlayer, this)
-//                } else {
-//                    Room(roomId, this, otherPlayer)
-//                }.also { rooms.add(it) }
-//            }
-//
-//            if (room == null) {
-//                return@webSocket close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "room glitch..."))
-//            }
-//
-//            val otherPlayer = if (outgoing == room.creator) {
-//                room.joiner!!
-//            } else {
-//                room.creator
-//            }
-//            playGame(room, otherPlayer)
-//        }
     }
 }

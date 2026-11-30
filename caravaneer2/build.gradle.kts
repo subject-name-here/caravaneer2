@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.unicorns.invisible"
-version = "1.0"
+version = "1.023"
 
 application {
     mainClass = "io.ktor.server.netty.EngineMain"
@@ -28,5 +28,5 @@ dependencies {
     implementation(libs.logback.classic)
     implementation(libs.ktor.server.config.yaml)
     implementation(libs.ktor.rate.limit)
-    implementation("org.jetbrains.kotlinx:atomicfu:0.24.0")
+    implementation("org.jetbrains.kotlinx:atomicfu:0.33.0")
 }
