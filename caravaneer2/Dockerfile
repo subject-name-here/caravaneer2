@@ -3,7 +3,7 @@ copy . /app
 WORKDIR /app
 RUN gradle shadowJar
 
-FROM openjdk:21-jdk-slim
+FROM amazoncorretto:21
 WORKDIR /app
 
 COPY --from=builder /app/build/libs/*.jar app.jar
